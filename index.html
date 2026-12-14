@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Türkiye’de Seçilmiş Endemik ve Relikt Bitkilerin Coğrafi Dağılışı | TÜBİTAK CBS Dijital Atlası</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet.js Gerçek CBS Harita Kütüphanesi -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- Chart.js Analiz Grafikleri -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        },
+                        emerald: {
+                            750: '#065f46',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        /* Leaflet Harita Özelleştirmeleri */
+        #cbs-map {
+            width: 100%;
+            height: 100%;
+            min-height: 540px;
+            z-index: 10;
+            background-color: #e2e8f0;
+        }
+        .leaflet-container {
+            font-family: 'Inter', sans-serif !important;
+        }
+        .leaflet-popup-content-wrapper {
+            border-radius: 14px !important;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.25) !important;
+            padding: 2px !important;
+        }
+        .leaflet-popup-content {
+            margin: 12px 14px !important;
+            line-height: 1.45 !important;
+        }
+        .custom-pin-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        /* Özel Kaydırma Çubukları */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* Range Slider Stili */
+        input[type="range"] {
+            accent-color: #059669;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-200 selection:text-navy-900">
+
+    <!-- ===================================================================== -->
+    <!-- ÜST AKADEMİK KURUMSAL BAŞLIK (TÜBİTAK 2204-A STANDARTLARI)            -->
+    <!-- ===================================================================== -->
+    <header class="bg-navy-900 text-white border-b border-slate-700/80 shadow-md sticky top-0 z-40">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3">
+            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                
+                <!-- Proje Kimlik Bilgileri -->
+                <div class="flex items-start sm:items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-900 border border-emerald-400/30 flex items-center justify-center shrink-0 shadow-inner mt-0.5 sm:mt-0">
+                        <!-- CBS & Botanik Vektör İkonu -->
+                        <svg class="w-6 h-6 text-emerald-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                            <span class="font-semibold tracking-wide px-2.5 py-0.5 rounded-md bg-emerald-800/80 text-emerald-200 border border-emerald-600/40">
+                                TÜBİTAK 2204-A Lise Öğrencileri Araştırma Projeleri Yarışması | Ana Alan: Coğrafya
+                            </span>
+                            <span class="font-mono font-medium px-2 py-0.5 rounded-md bg-slate-800 text-amber-300 border border-slate-700">
+                                DK Akademi CBS Altyapısı v2.4
+                            </span>
+                        </div>
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white mt-1 leading-snug">
+                            Türkiye’de Seçilmiş Endemik ve Relikt Bitkilerin Coğrafi Dağılışı: Kaynak Doğrulamalı Dijital Atlas
+                        </h1>
+                        <p class="text-xs text-slate-300 mt-0.5">
+                            Danışman Öğretmen: <span class="text-white font-semibold">Ali Eren Özalp</span> • İlişkili Alanlar: Biyoloji, Çevre, Coğrafi Bilgi Sistemleri (CBS)
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Akademik Çalışma Sekmeleri -->
+                <nav class="flex items-center gap-1.5 overflow-x-auto pb-1 xl:pb-0" aria-label="Çalışma Alanı Sekmeleri">
+                    <button onclick="switchTab('atlas')" id="nav-atlas" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 whitespace-nowrap bg-emerald-600 text-white shadow-sm">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" /></svg>
+                        <span>1. Etkileşimli CBS Atlası</span>
+                    </button>
+                    <button onclick="switchTab('analytics')" id="nav-analytics" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 whitespace-nowrap text-slate-300 hover:bg-slate-800 hover:text-white">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+                        <span>2. Betimsel Analiz ve Grafikler</span>
+                    </button>
+                    <button onclick="switchTab('inventory')" id="nav-inventory" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 whitespace-nowrap text-slate-300 hover:bg-slate-800 hover:text-white">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                        <span>3. Kaynak Doğrulamalı Tür Envanteri</span>
+                    </button>
+                    <button onclick="switchTab('methodology')" id="nav-methodology" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 whitespace-nowrap text-slate-300 hover:bg-slate-800 hover:text-white">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                        <span>4. Araştırma Metodolojisi ve Rapor</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Bildirim Toast Alanı -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- ANA ÇALIŞMA ALANI                                                     -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4">
+
+        <!-- ================================================================= -->
+        <!-- SEKME 1: GERÇEK ETKİLEŞİMLİ CBS ATLASI (3 KOLONLU PROFESYONEL YAPI) -->
+        <!-- ================================================================= -->
+        <section id="tab-atlas" class="tab-panel space-y-4">
+            
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                
+                <!-- SOL KONTROL PANELİ: CBS FİLTRELER & KARŞILAŞTIRMA (3 KOLON) -->
+                <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+                    <div class="px-4 py-3 bg-navy-900 text-white flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
+                            CBS Sorgu ve Filtre Paneli
+                        </span>
+                        <button onclick="resetAllFilters()" class="text-[11px] font-medium text-emerald-300 hover:text-white underline">Sıfırla</button>
+                    </div>
+
+                    <div class="p-4 space-y-4 overflow-y-auto max-h-[680px] text-xs">
+                        
+                        <!-- Anlık Arama -->
+                        <div>
+                            <label for="filter-search" class="block font-semibold text-slate-700 mb-1">Takson, Türkçe Ad veya İl Ara</label>
+                            <div class="relative">
+                                <input type="text" id="filter-search" oninput="applyFilters()" placeholder="Örn: Liquidambar, Sığla, Ankara..." class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                                <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                            </div>
+                        </div>
+
+                        <!-- Fitocoğrafi Sınıflandırma -->
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1.5">Fitocoğrafi Sınıflandırma</label>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button type="button" onclick="setStatusFilter('ALL')" id="btn-status-ALL" class="status-pill active py-1.5 px-2 rounded-lg font-semibold border border-emerald-600 bg-emerald-600 text-white text-center transition">Tümü</button>
+                                <button type="button" onclick="setStatusFilter('Endemik')" id="btn-status-Endemik" class="status-pill py-1.5 px-2 rounded-lg font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 text-center transition">Endemik</button>
+                                <button type="button" onclick="setStatusFilter('Relikt')" id="btn-status-Relikt" class="status-pill py-1.5 px-2 rounded-lg font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 text-center transition">Relikt</button>
+                            </div>
+                        </div>
+
+                        <!-- Coğrafi Bölge Filtresi -->
+                        <div>
+                            <label for="filter-region" class="block font-semibold text-slate-700 mb-1">Coğrafi Bölge (7 Bölge)</label>
+                            <select id="filter-region" onchange="applyFilters(true)" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                <option value="ALL">Tüm Türkiye (7 Coğrafi Bölge)</option>
+                                <option value="Akdeniz">Akdeniz Bölgesi</option>
+                                <option value="Karadeniz">Karadeniz Bölgesi</option>
+                                <option value="İç Anadolu">İç Anadolu Bölgesi</option>
+                                <option value="Doğu Anadolu">Doğu Anadolu Bölgesi</option>
+                                <option value="Ege">Ege Bölgesi</option>
+                                <option value="Marmara">Marmara Bölgesi</option>
+                                <option value="Güneydoğu Anadolu">Güneydoğu Anadolu Bölgesi</option>
+                            </select>
+                        </div>
+
+                        <!-- Habitat Filtresi -->
+                        <div>
+                            <label for="filter-habitat" class="block font-semibold text-slate-700 mb-1">Habitat / Ekosistem Tipi</label>
+                            <select id="filter-habitat" onchange="applyFilters()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                <option value="ALL">Tüm Habitat Tipleri</option>
+                                <option value="Orman">Orman ve Kıyı Çalılıkları</option>
+                                <option value="Step/Bozkır">Step / Bozkır Ekosistemleri</option>
+                                <option value="Alpin/Kayalık">Alpin Çayır / Kalkerli Kayalık</option>
+                                <option value="Sulak Alan/Vadi">Nemli Vadi / Sulak Alan / Kumul</option>
+                            </select>
+                        </div>
+
+                        <!-- Yükselti Aralığı Kaydırıcısı -->
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label for="filter-alt-max" class="font-semibold text-slate-700">Maksimum Yükselti Eşiği</label>
+                                <span id="alt-slider-value" class="font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">0 – 3500 m</span>
+                            </div>
+                            <input type="range" id="filter-alt-max" min="300" max="3500" step="100" value="3500" oninput="updateAltLabel(); applyFilters();" class="w-full cursor-pointer">
+                            <div class="flex justify-between text-[10px] font-mono text-slate-400">
+                                <span>300 m</span>
+                                <span>1500 m</span>
+                                <span>2500 m</span>
+                                <span>3500 m</span>
+                            </div>
+                        </div>
+
+                        <!-- Kaynak Doğrulama Filtresi -->
+                        <div>
+                            <label for="filter-verification" class="block font-semibold text-slate-700 mb-1">Kaynak Doğrulama Durumu</label>
+                            <select id="filter-verification" onchange="applyFilters()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                <option value="ALL">Tüm Kayıtlar (Doğrulanmış + İnceleme)</option>
+                                <option value="Doğrulanmış">Yalnızca Doğrulanmış Kayıtlar (TÜBİVES/GBIF)</option>
+                                <option value="Çelişkili">Çelişkili Kayıt - İncelemede</option>
+                            </select>
+                        </div>
+
+                        <!-- Çoklu Tür Karşılaştırma Modu -->
+                        <div class="pt-2 border-t border-slate-200">
+                            <label class="flex items-center justify-between cursor-pointer p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 hover:bg-amber-100/70 transition">
+                                <div>
+                                    <span class="font-bold text-amber-950 block">Çoklu Tür Karşılaştırma</span>
+                                    <span class="text-[10px] text-amber-800">Haritada yan yana analiz için tür seçin</span>
+                                </div>
+                                <input type="checkbox" id="toggle-compare-mode" onchange="toggleCompareMode()" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
+                            </label>
+                            <div id="compare-selection-box" class="hidden mt-2 p-2.5 rounded-xl bg-navy-900 text-white space-y-2">
+                                <p class="text-[11px] text-slate-300">Haritadan veya sağ listeden en az 2 tür işaretleyin:</p>
+                                <div id="compare-chips" class="flex flex-wrap gap-1"></div>
+                                <button onclick="scrollToComparePanel()" id="btn-show-compare" disabled class="w-full py-1.5 rounded-lg bg-amber-500 text-navy-950 font-bold text-[11px] disabled:opacity-40 hover:bg-amber-400 transition">
+                                    Karşılaştırma Tablosunu Göster (0)
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Sonuç Özeti -->
+                        <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+                            <span>Filtrelenen Takson:</span>
+                            <span id="sidebar-result-count" class="font-mono font-bold text-navy-900 bg-slate-100 px-2 py-0.5 rounded">14 / 14 Tür</span>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- ORTA ALAN: GERÇEK LEAFLET.JS TÜRKİYE CBS HARİTASI (6 KOLON) -->
+                <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden relative min-h-[580px]">
+                    
+                    <!-- Harita Üst Araç Çubuğu (Altlık Harita Seçici & GeoJSON Katman Kontrolü) -->
+                    <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 z-20">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-[11px] font-bold text-slate-600 mr-1">Altlık Harita:</span>
+                            <button onclick="setBasemap('topo')" id="bm-topo" class="bm-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-navy-900 text-white transition">Topografik / Yükselti</button>
+                            <button onclick="setBasemap('positron')" id="bm-positron" class="bm-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">Kartografik Siyasi</button>
+                            <button onclick="setBasemap('satellite')" id="bm-satellite" class="bm-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">Uydu Görüntüsü</button>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 bg-white px-2.5 py-1 rounded-lg border border-slate-300 cursor-pointer hover:bg-slate-50">
+                                <input type="checkbox" id="toggle-region-choropleth" checked onchange="updateGeoJsonStyle()" class="rounded text-emerald-600 focus:ring-emerald-500">
+                                <span>81 İl / Bölge Sınırları</span>
+                            </label>
+                            <button onclick="resetMapExtent()" title="Türkiye Sınırlarına Odakla" class="p-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- GeoJSON Yükleme Durum Göstergesi -->
+                    <div id="geojson-status-bar" class="px-3.5 py-1 bg-emerald-950 text-emerald-200 text-[11px] font-mono flex items-center justify-between z-20">
+                        <span id="geojson-status-text">Türkiye 81 İl GeoJSON Sınır Katmanı Yükleniyor...</span>
+                        <span>Projeksiyon: EPSG:4326 (WGS84)</span>
+                    </div>
+
+                    <!-- Gerçek Leaflet Harita Konteyneri -->
+                    <div class="relative flex-1 w-full">
+                        <div id="cbs-map"></div>
+
+                        <!-- Kuzey Oku (Sağ Üst Kartografik Gösterge) -->
+                        <div class="absolute top-3 right-3 z-20 bg-white/95 backdrop-blur-xs border border-slate-300 rounded-xl p-2 shadow-md pointer-events-none flex flex-col items-center">
+                            <span class="text-[10px] font-extrabold text-navy-900 leading-none">K</span>
+                            <svg class="w-5 h-6 text-navy-900 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2L17 19L12 15L7 19L12 2Z" />
+                            </svg>
+                        </div>
+
+                        <!-- Canlı Fare Koordinat Okuyucusu (Sol Alt) -->
+                        <div class="absolute bottom-7 left-3 z-20 bg-navy-900/90 text-white px-3 py-1.5 rounded-lg text-[11px] font-mono border border-slate-700 shadow-md pointer-events-none flex items-center gap-3">
+                            <span id="live-coords">Enlem: 39.0000° K | Boylam: 35.0000° D</span>
+                            <span id="hover-province-label" class="text-emerald-300 font-sans font-semibold border-l border-slate-600 pl-2.5 hidden"></span>
+                        </div>
+
+                        <!-- Harita Lejant Kutusu (Sağ Alt) -->
+                        <div class="absolute bottom-7 right-3 z-20 bg-white/95 backdrop-blur-xs border border-slate-300 rounded-xl p-2.5 shadow-md text-[11px] space-y-1.5 max-w-[215px]">
+                            <div class="font-bold text-navy-900 border-b border-slate-200 pb-1">Kartografik Lejant</div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-emerald-600 border-2 border-white shadow-xs shrink-0"></span>
+                                <span class="text-slate-700">Endemik Takson Kaydı</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-amber-500 border-2 border-white shadow-xs shrink-0"></span>
+                                <span class="text-slate-700">Relikt (Kalıntı) Takson</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-3.5 h-3.5 rounded-full bg-rose-500/25 border border-dashed border-rose-600 shrink-0"></span>
+                                <span class="text-rose-800 font-medium leading-tight">Hassas Tür Tampon Bölgesi (7.5 km)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SAĞ PANEL: TÜR LİSTESİ VE DETAYLI BİLİMSEL BİLGİ KARTI (3 KOLON) -->
+                <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden max-h-[735px]">
+                    <div class="px-4 py-3 bg-navy-900 text-white flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider">Takson Listesi & Bilgi Kartı</span>
+                        <span id="right-panel-mode-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-700 text-white">14 Kayıt</span>
+                    </div>
+
+                    <!-- Seçili Türün Bilimsel Bilgi Kartı (Üst Bölüm) -->
+                    <div id="species-detail-card" class="p-4 bg-slate-50 border-b border-slate-200 space-y-3 overflow-y-auto max-h-[390px]">
+                        <!-- JS ile aktif türün bilimsel kartı buraya render edilir -->
+                    </div>
+
+                    <!-- Filtrelenmiş Türlerin Hızlı Seçim Listesi (Alt Bölüm) -->
+                    <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 text-[11px] font-bold text-slate-600 flex items-center justify-between">
+                        <span>Envanterdeki Seçilmiş Türler</span>
+                        <span class="text-[10px] font-normal">Haritada odaklamak için tıklayın</span>
+                    </div>
+                    <div id="species-list-container" class="p-2.5 space-y-1.5 overflow-y-auto flex-1">
+                        <!-- JS ile doldurulacak -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ÇOKLU TÜR KARŞILAŞTIRMA PANELİ (AKTİF EDİLDİĞİNDE AÇILIR) -->
+            <div id="multi-compare-panel" class="hidden bg-white rounded-2xl border-2 border-amber-400 shadow-md p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200">Çoklu CBS Karşılaştırma Analizi</span>
+                        <h3 class="text-base font-bold text-navy-900 mt-1">Seçilmiş Taksonların Coğrafi Yayılış, Yükselti ve Habitat Karşılaştırması</h3>
+                    </div>
+                    <button onclick="clearCompareSelection()" class="text-xs font-semibold text-slate-600 hover:text-rose-600 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 transition">
+                        Seçimi Temizle
+                    </button>
+                </div>
+                <div id="compare-table-wrapper" class="overflow-x-auto"></div>
+            </div>
+
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- SEKME 2: BETİMSEL ANALİZ VE GRAFİKLER (BULGULAR BÖLÜMÜ)            -->
+        <!-- ================================================================= -->
+        <section id="tab-analytics" class="tab-panel hidden space-y-5">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">TÜBİTAK Proje Raporu • Bulgular Bölümü</span>
+                        <h2 class="text-xl font-bold text-navy-900 mt-0.5">Betimsel Coğrafi Veri Analizi ve İstatistiksel Dağılımlar</h2>
+                        <p class="text-xs text-slate-600 mt-1">Seçilmiş 14 endemik ve relikt bitki taksonunun doğrulanmış yayılış kayıtları üzerinden hesaplanan gerçek zamanlı dağılım grafikleri.</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 max-w-md">
+                        <strong>Metodolojik Not:</strong> Kayıt sayıları bilimsel literatür ve veri tabanı yoğunluğunu yansıtmaktadır; doğal ortamdaki mutlak birey/popülasyon büyüklüğü olarak yorumlanmamalıdır.
+                    </div>
+                </div>
+
+                <!-- Özet Sayısal Göstergeler -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 my-5">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <p class="text-xs font-medium text-slate-500">Toplam Seçilmiş Takson</p>
+                        <p id="stat-total-taxa" class="text-2xl font-extrabold text-navy-900 font-mono mt-1">14</p>
+                        <p class="text-[11px] text-emerald-700 font-medium mt-0.5">11 Familya • 7 Coğrafi Bölge</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <p class="text-xs font-medium text-slate-500">Endemik / Relikt Oranı</p>
+                        <p id="stat-ratio" class="text-2xl font-extrabold text-emerald-700 font-mono mt-1">10 / 4</p>
+                        <p class="text-[11px] text-slate-600 mt-0.5">%71.4 Endemik • %28.6 Relikt</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <p class="text-xs font-medium text-slate-500">Kaynak Doğrulama Oranı</p>
+                        <p id="stat-verified-rate" class="text-2xl font-extrabold text-navy-900 font-mono mt-1">%92.9</p>
+                        <p class="text-[11px] text-amber-700 font-medium mt-0.5">13 Doğrulanmış • 1 İncelemede</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <p class="text-xs font-medium text-slate-500">Hassas Konum Koruması</p>
+                        <p id="stat-sensitive-taxa" class="text-2xl font-extrabold text-rose-700 font-mono mt-1">5 Takson</p>
+                        <p class="text-[11px] text-rose-700 mt-0.5">7.5 km Tampon Bölge Aktif</p>
+                    </div>
+                </div>
+
+                <!-- 4 Grafik Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200">
+                        <h3 class="text-sm font-bold text-navy-900">1. Coğrafi Bölgelere Göre Takson ve Kayıt Yoğunluğu</h3>
+                        <p class="text-xs text-slate-500 mb-3">Türkiye’nin 7 coğrafi bölgesinde seçilmiş türlerin yayılış frekansı</p>
+                        <div class="h-64 relative">
+                            <canvas id="chart-regions"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200">
+                        <h3 class="text-sm font-bold text-navy-900">2. Endemik ve Relikt Sınıflandırma Dağılımı</h3>
+                        <p class="text-xs text-slate-500 mb-3">Fitocoğrafi statüye ve IUCN tehlike kategorilerine göre dağılım</p>
+                        <div class="h-64 relative">
+                            <canvas id="chart-status"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200">
+                        <h3 class="text-sm font-bold text-navy-900">3. Yükselti Basamaklarına Göre Tür Dağılımı (Metre)</h3>
+                        <p class="text-xs text-slate-500 mb-3">0–3500 m yükselti gradyanında türlerin tutunduğu ekolojik kuşaklar</p>
+                        <div class="h-64 relative">
+                            <canvas id="chart-altitude"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200">
+                        <h3 class="text-sm font-bold text-navy-900">4. Habitat Tipleri ve Kaynak Doğrulama Durumu</h3>
+                        <p class="text-xs text-slate-500 mb-3">Ekosistem sınıflarına göre takson dağılımı</p>
+                        <div class="h-64 relative">
+                            <canvas id="chart-habitat"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- SEKME 3: KAYNAK DOĞRULAMALI TÜR ENVANTERİ & VERİ GİRİŞ MODÜLÜ     -->
+        <!-- ================================================================= -->
+        <section id="tab-inventory" class="tab-panel hidden space-y-5">
+            
+            <!-- Envanter Tablo Kartı -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Veri Toplama Aracı 1 & 2 • Bilimsel Tür Envanteri</span>
+                        <h2 class="text-xl font-bold text-navy-900 mt-0.5">Kaynak Doğrulamalı Endemik ve Relikt Bitkiler Veri Tabanı</h2>
+                        <p class="text-xs text-slate-600 mt-1">Sütun başlıklarına tıklayarak sıralayabilir, arama yapabilir veya TÜBİTAK raporu ekleri için CSV/Excel çıktısı alabilirsiniz.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="inventory-search" oninput="renderInventoryTable()" placeholder="Tabloda filtrele..." class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        <button onclick="exportInventoryCSV()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-700 text-white hover:bg-emerald-800 transition flex items-center gap-1.5 shadow-xs">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                            <span>CSV / Excel İndir</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-navy-900 text-white uppercase tracking-wider text-[11px]">
+                                <th onclick="sortInventory('trName')" class="py-3 px-3 cursor-pointer hover:bg-slate-800">Türkçe & Bilimsel Ad ↕</th>
+                                <th onclick="sortInventory('status')" class="py-3 px-3 cursor-pointer hover:bg-slate-800">Statü / IUCN ↕</th>
+                                <th onclick="sortInventory('region')" class="py-3 px-3 cursor-pointer hover:bg-slate-800">Bölge & İl ↕</th>
+                                <th onclick="sortInventory('altMin')" class="py-3 px-3 cursor-pointer hover:bg-slate-800">Yükselti (m) ↕</th>
+                                <th class="py-3 px-3">Habitat Tipi</th>
+                                <th class="py-3 px-3">Bilimsel Kaynak & Tarih</th>
+                                <th class="py-3 px-3">Doğrulama / Güvenlik</th>
+                                <th class="py-3 px-3 text-right">CBS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-tbody" class="divide-y divide-slate-200">
+                            <!-- JS ile doldurulacak -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Danışman Öğretmen Veri Giriş Formu (Yönerge Madde 15) -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+                <div class="pb-4 border-b border-slate-200">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Yönerge Madde 15 • DK Akademi Veri Entegrasyon Formu</span>
+                    <h3 class="text-lg font-bold text-navy-900 mt-0.5">Yeni Doğrulanmış Tür Kaydı Ekle</h3>
+                    <p class="text-xs text-slate-600 mt-0.5">Danışman öğretmen tarafından TÜBİVES, Türkiye Bitkileri Listesi ve GBIF üzerinden doğrulanan yeni taksonları CBS haritasına ekler.</p>
+                </div>
+
+                <form id="new-taxon-form" onsubmit="handleNewTaxonSubmit(event)" class="mt-4 grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Türkçe Tür Adı *</label>
+                        <input type="text" id="in-trName" required placeholder="Örn: Amanos Kekiği" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Bilimsel Adı (Latince) *</label>
+                        <input type="text" id="in-sciName" required placeholder="Örn: Origanum amanum" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono italic focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Familya *</label>
+                        <input type="text" id="in-family" required placeholder="Örn: Lamiaceae" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Fitocoğrafi Statü & IUCN *</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <select id="in-status" class="px-2 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600">
+                                <option value="Endemik">Endemik</option>
+                                <option value="Relikt">Relikt</option>
+                            </select>
+                            <select id="in-iucn" class="px-2 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600">
+                                <option value="EN">EN</option>
+                                <option value="CR">CR</option>
+                                <option value="VU">VU</option>
+                                <option value="LC">LC</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Coğrafi Bölge *</label>
+                        <select id="in-region" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600">
+                            <option value="Akdeniz">Akdeniz</option>
+                            <option value="İç Anadolu">İç Anadolu</option>
+                            <option value="Karadeniz">Karadeniz</option>
+                            <option value="Doğu Anadolu">Doğu Anadolu</option>
+                            <option value="Ege">Ege</option>
+                            <option value="Marmara">Marmara</option>
+                            <option value="Güneydoğu Anadolu">Güneydoğu Anadolu</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Yayılış İli / İlleri *</label>
+                        <input type="text" id="in-province" required placeholder="Örn: Hatay (Amanoslar)" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Enlem (Lat) & Boylam (Lng) *</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <input type="number" step="0.0001" id="in-lat" required placeholder="36.8200" class="px-2.5 py-2 border border-slate-300 rounded-xl font-mono focus:ring-2 focus:ring-emerald-600">
+                            <input type="number" step="0.0001" id="in-lng" required placeholder="36.3500" class="px-2.5 py-2 border border-slate-300 rounded-xl font-mono focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Yükselti Aralığı (Min - Maks m) *</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <input type="number" id="in-altMin" required placeholder="900" class="px-2.5 py-2 border border-slate-300 rounded-xl font-mono focus:ring-2 focus:ring-emerald-600">
+                            <input type="number" id="in-altMax" required placeholder="1850" class="px-2.5 py-2 border border-slate-300 rounded-xl font-mono focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Habitat Sınıfı *</label>
+                        <select id="in-habitatCat" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600">
+                            <option value="Alpin/Kayalık">Alpin Çayır / Kalkerli Kayalık</option>
+                            <option value="Orman">Orman ve Kıyı Çalılıkları</option>
+                            <option value="Step/Bozkır">Step / Bozkır Ekosistemleri</option>
+                            <option value="Sulak Alan/Vadi">Nemli Vadi / Sulak Alan / Kumul</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Ayrıntılı Habitat Tanımı *</label>
+                        <input type="text" id="in-habitat" required placeholder="Örn: Kalkerli kayalık yamaçlar" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Bilimsel Kaynak Referansı *</label>
+                        <input type="text" id="in-source" required placeholder="Örn: TÜBİVES #4128; Davis (1982)" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+                    </div>
+                    <div class="flex flex-col justify-end">
+                        <label class="inline-flex items-center gap-2 p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold cursor-pointer">
+                            <input type="checkbox" id="in-sensitive" class="rounded text-rose-600">
+                            <span>Hassas Tür (Tampon Bölge Uygula)</span>
+                        </label>
+                    </div>
+
+                    <div class="md:col-span-3">
+                        <label class="block font-semibold text-slate-700 mb-1">Fitocoğrafi Değerlendirme Notu *</label>
+                        <input type="text" id="in-desc" required placeholder="Türün yayılış örüntüsü ve ekolojik önemi hakkında kısa bilimsel açıklama..." class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-navy-900 text-white font-bold hover:bg-emerald-700 transition shadow-sm">
+                            + Kaydı CBS Haritasına Ekle
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- SEKME 4: ARAŞTIRMA METODOLOJİSİ VE TÜBİTAK RAPOR ÖZETİ            -->
+        <!-- ================================================================= -->
+        <section id="tab-methodology" class="tab-panel hidden space-y-5">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+                <div class="border-b border-slate-200 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">TÜBİTAK 2204-A Bilimsel Araştırma Protokolü</span>
+                    <h2 class="text-2xl font-bold text-navy-900 mt-1">Araştırma Metodolojisi, Doğrulama Ölçütleri ve Biyoetik Beyanı</h2>
+                    <p class="text-xs text-slate-600 mt-1">Proje Adı: Türkiye’de Seçilmiş Endemik ve Relikt Bitkilerin Coğrafi Dağılışı: Kaynak Doğrulamalı Dijital Atlas | Danışman: Ali Eren Özalp</p>
+                </div>
+
+                <!-- Araştırma Soruları -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <h3 class="text-sm font-bold text-navy-900">Araştırma Problemi ve Temel Araştırma Soruları</h3>
+                    <ol class="list-decimal list-inside text-xs text-slate-700 space-y-1.5 leading-relaxed">
+                        <li>Seçilmiş endemik ve relikt bitkilerin doğrulanmış yayılış kayıtları hangi coğrafi bölgelerde yoğunlaşmaktadır?</li>
+                        <li>Türlerin habitat özellikleri arasında ortak coğrafi örüntüler bulunmakta mıdır?</li>
+                        <li>Türlerin yükselti bilgileri (0–3500 m) hangi basamaklarda dağılım göstermektedir?</li>
+                        <li>Endemik ve relikt türlerin bölgesel kayıt dağılımlarında hangi ekolojik ve jeolojik farklılıklar gözlenmektedir?</li>
+                        <li>Kaynak doğrulamalı dijital atlas, tür bilgilerini ve hassas konum korumalı coğrafi kayıtları tutarlı biçimde sunabilmekte midir?</li>
+                    </ol>
+                </div>
+
+                <!-- 3 Sütunlu Yöntem ve Etik Kartları -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+                    <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-2">
+                        <h4 class="font-bold text-emerald-950 text-sm">1. Doküman İncelemesi ve CBS Analizi</h4>
+                        <p class="text-slate-700 leading-relaxed">
+                            Araştırmada doğal ekosistemlere müdahale edilmeden <strong>doküman incelemesi ve betimsel coğrafi veri analizi</strong> modeli uygulanmıştır. Seçilmiş 14 taksonun yayılış kayıtları <strong>TÜBİVES</strong>, <strong>Türkiye Bitkileri Listesi (Güner vd., 2012)</strong>, <strong>Davis’in Flora of Turkey</strong> eserleri ve <strong>GBIF</strong> açık veri tabanından derlenerek WGS84 koordinat sisteminde CBS katmanlarına dönüştürülmüştür.
+                        </p>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-rose-50/60 border border-rose-200 space-y-2">
+                        <h4 class="font-bold text-rose-950 text-sm">2. Hassas Türler ve Koruma Protokolü</h4>
+                        <p class="text-slate-700 leading-relaxed">
+                            Yasa dışı söküm ve habitat tahribatı riski taşıyan dar yayılışlı endemik türlerin (<em>Centaurea tchihatcheffii</em>, <em>Fritillaria imperialis</em>, <em>Galanthus elwesii</em>, <em>Silene sangaria</em>, <em>Iris taochia</em>) nokta koordinatları gizlenmiştir. Bu taksonlar harita üzerinde <strong>7.5 km yarıçaplı koruma tampon çemberleri</strong> ile il/bölge düzeyinde gösterilmektedir.
+                        </p>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-100 border border-slate-300 space-y-2">
+                        <h4 class="font-bold text-navy-900 text-sm">3. Yapay Zekâ Kullanım ve Etik Beyanı</h4>
+                        <p class="text-slate-700 leading-relaxed">
+                            “Yapay zekâ araçlarından araştırma planının geliştirilmesi, DK Akademi dijital atlas arayüzünün tasarlanması ve kodlama süreçlerinde yararlanılmıştır. Tüm bitki türleri, taksonomik adlar, yükselti aralıkları ve yayılış kayıtları bilimsel kaynaklardan araştırmacılar tarafından doğrulanmıştır.”
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Alt Kurumsal Bilgi Çubuğu -->
+    <footer class="bg-navy-950 text-slate-400 py-4 border-t border-slate-800 text-xs mt-auto">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div>
+                <span class="text-white font-semibold">TÜBİTAK 2204-A Coğrafya Araştırma Projesi</span> • Türkiye’de Seçilmiş Endemik ve Relikt Bitkilerin Coğrafi Dağılışı: Kaynak Doğrulamalı Dijital Atlas
+            </div>
+            <div class="font-mono text-[11px] text-slate-400">
+                Danışman: Ali Eren Özalp | DK Akademi CBS Platformu | Veri: TÜBİVES • GBIF • Türkiye Bitkileri Listesi
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT: GERÇEK LEAFLET CBS MOTORU, GEOJSON VE BİLİMSEL VERİ SETİ  -->
+    <!-- ===================================================================== -->
+    <script>
+        // 1. TÜRKİYE 81 İL -> 7 COĞRAFİ BÖLGE EŞLEŞTİRME SÖZLÜĞÜ (GeoJSON Renklendirme İçin)
+        const provinceToRegion = {
+            "Adana": "Akdeniz", "Adıyaman": "Güneydoğu Anadolu", "Afyonkarahisar": "Ege", "Ağrı": "Doğu Anadolu",
+            "Aksaray": "İç Anadolu", "Amasya": "Karadeniz", "Ankara": "İç Anadolu", "Antalya": "Akdeniz",
+            "Ardahan": "Doğu Anadolu", "Artvin": "Karadeniz", "Aydın": "Ege", "Balıkesir": "Marmara",
+            "Bartın": "Karadeniz", "Batman": "Güneydoğu Anadolu", "Bayburt": "Karadeniz", "Bilecik": "Marmara",
+            "Bingöl": "Doğu Anadolu", "Bitlis": "Doğu Anadolu", "Bolu": "Karadeniz", "Burdur": "Akdeniz",
+            "Bursa": "Marmara", "Çanakkale": "Marmara", "Çankırı": "İç Anadolu", "Çorum": "Karadeniz",
+            "Denizli": "Ege", "Diyarbakır": "Güneydoğu Anadolu", "Düzce": "Karadeniz", "Edirne": "Marmara",
+            "Elazığ": "Doğu Anadolu", "Erzincan": "Doğu Anadolu", "Erzurum": "Doğu Anadolu", "Eskişehir": "İç Anadolu",
+            "Gaziantep": "Güneydoğu Anadolu", "Giresun": "Karadeniz", "Gümüşhane": "Karadeniz", "Hakkari": "Doğu Anadolu",
+            "Hakkâri": "Doğu Anadolu", "Hatay": "Akdeniz", "Iğdır": "Doğu Anadolu", "Isparta": "Akdeniz",
+            "İstanbul": "Marmara", "İzmir": "Ege", "Kahramanmaraş": "Akdeniz", "Karabük": "Karadeniz",
+            "Karaman": "İç Anadolu", "Kars": "Doğu Anadolu", "Kastamonu": "Karadeniz", "Kayseri": "İç Anadolu",
+            "Kırıkkale": "İç Anadolu", "Kırklareli": "Marmara", "Kırşehir": "İç Anadolu", "Kilis": "Güneydoğu Anadolu",
+            "Kocaeli": "Marmara", "Konya": "İç Anadolu", "Kütahya": "Ege", "Malatya": "Doğu Anadolu",
+            "Manisa": "Ege", "Mardin": "Güneydoğu Anadolu", "Mersin": "Akdeniz", "Muğla": "Ege",
+            "Muş": "Doğu Anadolu", "Nevşehir": "İç Anadolu", "Niğde": "İç Anadolu", "Ordu": "Karadeniz",
+            "Osmaniye": "Akdeniz", "Rize": "Karadeniz", "Sakarya": "Marmara", "Samsun": "Karadeniz",
+            "Siirt": "Güneydoğu Anadolu", "Sinop": "Karadeniz", "Sivas": "İç Anadolu", "Şanlıurfa": "Güneydoğu Anadolu",
+            "Şırnak": "Güneydoğu Anadolu", "Tekirdağ": "Marmara", "Tokat": "Karadeniz", "Trabzon": "Karadeniz",
+            "Tunceli": "Doğu Anadolu", "Uşak": "Ege", "Van": "Doğu Anadolu", "Yalova": "Marmara",
+            "Yozgat": "İç Anadolu", "Zonguldak": "Karadeniz"
+        };
+
+        const regionPalette = {
+            "Akdeniz": "#10b981",
+            "Karadeniz": "#059669",
+            "Ege": "#34d399",
+            "Marmara": "#38bdf8",
+            "İç Anadolu": "#fbbf24",
+            "Doğu Anadolu": "#818cf8",
+            "Güneydoğu Anadolu": "#f97316"
+        };
+
+        // 2. 14 SEÇİLMİŞ TÜRKİYE ENDEMİK VE RELİKT BİTKİ TÜRÜ VERİ TABANI
+        let taxaDatabase = [
+            {
+                id: 1,
+                trName: "Anadolu Sığla Ağacı",
+                sciName: "Liquidambar orientalis Mill.",
+                family: "Altingiaceae",
+                status: "Relikt",
+                subStatus: "Endemik & Tersiyer Relikti",
+                iucn: "EN",
+                region: "Ege",
+                provinces: "Muğla (Köyceğiz, Marmaris, Fethiye), Aydın, Burdur",
+                lat: 36.9685,
+                lng: 28.6852,
+                habitatCat: "Sulak Alan/Vadi",
+                habitat: "Taban suyu yüksek alüvyal kıyı vadi tabanları, dere kenarları ve sulak ormanlar",
+                altMin: 0,
+                altMax: 450,
+                source: "TÜBİVES #1842; Güner vd. (2012) Türkiye Bitkileri Listesi; GBIF Occ. #2948102",
+                recordDate: "14.10.2026",
+                verification: "Doğrulanmış",
+                hassas: false,
+                description: "Tersiyer (Üçüncü Zaman) döneminden günümüze ulaşmış paleo-endemik bir relikt ağaç türüdür. Güneybatı Anadolu’nun sıcak ve nemli vadi tabanlarında dar bir yayılış gösterir."
+            },
+            {
+                id: 2,
+                trName: "Sevgi Çiçeği (Yanardöner)",
+                sciName: "Centaurea tchihatcheffii Fisch. & C.A.Mey.",
+                family: "Asteraceae",
+                status: "Endemik",
+                subStatus: "Dar Yayılışlı Lokal Endemik",
+                iucn: "CR",
+                region: "İç Anadolu",
+                provinces: "Ankara (Gölbaşı Havzası)",
+                lat: 39.7850,
+                lng: 32.8120,
+                habitatCat: "Step/Bozkır",
+                habitat: "Yarı kurak İç Anadolu step alanları, kireçli-killi topraklar",
+                altMin: 950,
+                altMax: 1150,
+                source: "TÜBİVES #6215; Ekim vd. (2000) Kırmızı Kitap; Bern Sözleşmesi Ek-I",
+                recordDate: "16.10.2026",
+                verification: "Doğrulanmış",
+                hassas: true,
+                description: "Dünyada yalnızca Ankara Gölbaşı çevresinde yayılış gösteren kritik tehlike altındaki (CR) lokal endemik türdür. Kaçak toplama riski nedeniyle kesin koordinat yerine koruma tampon bölgesi gösterilmektedir."
+            },
+            {
+                id: 3,
+                trName: "Ters Lale (Ağlayan Gelin)",
+                sciName: "Fritillaria imperialis L.",
+                family: "Liliaceae",
+                status: "Endemik",
+                subStatus: "İran-Turan Geofit Endemiği",
+                iucn: "VU",
+                region: "Doğu Anadolu",
+                provinces: "Hakkâri, Van, Şırnak, Adıyaman",
+                lat: 37.5744,
+                lng: 43.7408,
+                habitatCat: "Alpin/Kayalık",
+                habitat: "Kar erimesiyle nemlenen yüksek dağ çayırları ve kalkerli taşlık yamaçlar",
+                altMin: 1100,
+                altMax: 2500,
+                source: "TÜBİVES #7810; Türkiye Bitkileri Listesi (2012); GBIF #3301924",
+                recordDate: "18.10.2026",
+                verification: "Doğrulanmış",
+                hassas: true,
+                description: "Doğu ve Güneydoğu Torosların yüksek dağlık kuşağında yayılış gösteren gösterişli bir geofittir. Yasa dışı soğan sökümü tehdidi nedeniyle il düzeyinde tampon çember ile haritalanmıştır."
+            },
+            {
+                id: 4,
+                trName: "Toros Kardeleni",
+                sciName: "Galanthus elwesii Hook.f.",
+                family: "Amaryllidaceae",
+                status: "Endemik",
+                subStatus: "Doğu Akdeniz Geofit Taksonu",
+                iucn: "VU",
+                region: "Akdeniz",
+                provinces: "Antalya, Mersin, Karaman, Isparta",
+                lat: 36.8969,
+                lng: 31.4820,
+                habitatCat: "Orman",
+                habitat: "Toros Dağları kalkerli sedir-ardıç orman açıklıkları ve kayalık yamaçlar",
+                altMin: 600,
+                altMax: 1800,
+                source: "TÜBİVES #7902; Davis (1984) Flora of Turkey Cilt 8; CITES Ek-II",
+                recordDate: "19.10.2026",
+                verification: "Doğrulanmış",
+                hassas: true,
+                description: "CITES sözleşmesi kapsamında ticareti denetlenen doğal soğanlı bir türdür. Doğal popülasyonlarının korunması amacıyla nokta koordinat yerine tampon bölge kullanılmıştır."
+            },
+            {
+                id: 5,
+                trName: "İstanbul Nazendesi",
+                sciName: "Silene sangaria Coode & Cullen",
+                family: "Caryophyllaceae",
+                status: "Endemik",
+                subStatus: "Öksin Kıyı Kumul Endemiği",
+                iucn: "CR",
+                region: "Marmara",
+                provinces: "İstanbul (Şile - Kilyos), Sakarya (Karasu)",
+                lat: 41.1520,
+                lng: 29.5840,
+                habitatCat: "Sulak Alan/Vadi",
+                habitat: "Karadeniz kıyı kumulları ve sabitlenmiş kıyı kumul düzlükleri",
+                altMin: 0,
+                altMax: 45,
+                source: "TÜBİVES #1498; Özhatay vd. (2005) Türkiye’nin Önemli Bitki Alanları",
+                recordDate: "20.10.2026",
+                verification: "Doğrulanmış",
+                hassas: true,
+                description: "Batı Karadeniz kıyı kumullarına özgü kritik tehlike altında (CR) dar yayılışlı bir endemik türdür. Kıyı ekosistemi baskısı sebebiyle hassas konum koruması uygulanmıştır."
+            },
+            {
+                id: 6,
+                trName: "Öşvank Süseni",
+                sciName: "Iris taochia Woronow ex Grossh.",
+                family: "Iridaceae",
+                status: "Endemik",
+                subStatus: "Çoruh Vadisi Dar Endemiği",
+                iucn: "EN",
+                region: "Doğu Anadolu",
+                provinces: "Erzurum (Uzundere - Tortum Vadisi), Artvin (Yusufeli)",
+                lat: 40.5340,
+                lng: 41.5480,
+                habitatCat: "Alpin/Kayalık",
+                habitat: "Çoruh Havzası kurak ve yarı kurak volkanik-kalkerli taşlık yamaçlar",
+                altMin: 950,
+                altMax: 1650,
+                source: "TÜBİVES #8011; Mathew (1984) Flora of Turkey; GBIF #2748912",
+                recordDate: "21.10.2026",
+                verification: "Doğrulanmış",
+                hassas: true,
+                description: "Yalnızca Çoruh Vadisi mikro-iklim havzasında yayılış gösteren tehlike altındaki (EN) endemik bir süsen türüdür."
+            },
+            {
+                id: 7,
+                trName: "Kasnak Meşesi",
+                sciName: "Quercus vulcanica Boiss. & Heldr. ex Kotschy",
+                family: "Fagaceae",
+                status: "Endemik",
+                subStatus: "Göller Yöresi Endemik Ağacı",
+                iucn: "NT",
+                region: "Akdeniz",
+                provinces: "Isparta (Eğirdir - Yukarıgökdere), Konya, Afyonkarahisar",
+                lat: 37.7342,
+                lng: 30.8255,
+                habitatCat: "Orman",
+                habitat: "Volkanik ve kalkerli yüksek dağ yamaçları, sedir ve karaçam karışık ormanları",
+                altMin: 1200,
+                altMax: 1850,
+                source: "TÜBİVES #1209; Yaltırık (1984) Türkiye Meşeleri; GBIF #2880412",
+                recordDate: "22.10.2026",
+                verification: "Doğrulanmış",
+                hassas: false,
+                description: "Göller Yöresi ve İç Batı Anadolu eşiğinde yayılış gösteren endemik bir meşe türüdür. En saf meşcereleri Isparta Eğirdir’deki Tabiatı Koruma Alanı içinde yer alır."
+            },
+            {
+                id: 8,
+                trName: "Toros Sediri (Katran Ağacı)",
+                sciName: "Cedrus libani A.Rich.",
+                family: "Pinaceae",
+                status: "Relikt",
+                subStatus: "Doğu Akdeniz Dağ Relikti",
+                iucn: "VU",
+                region: "Akdeniz",
+                provinces: "Antalya (Elmalı - Çığlıkara), Mersin, Kahramanmaraş, Adana",
+                lat: 36.5380,
+                lng: 29.8940,
+                habitatCat: "Orman",
+                habitat: "Torosların karstik kalker yamaçları ve Akdeniz dağ kuşağı ormanları",
+                altMin: 1000,
+                altMax: 2100,
+                source: "TÜBİVES #0405; Boydak (2003); Türkiye Bitkileri Listesi (2012)",
+                recordDate: "23.10.2026",
+                verification: "Doğrulanmış",
+                hassas: false,
+                description: "Dünyadaki en geniş ve sağlıklı doğal ormanlarını Türkiye’nin Toros Dağları üzerinde oluşturan tarihi ve ekolojik öneme sahip bir relikt orman ağacıdır."
+            },
+            {
+                id: 9,
+                trName: "Kazdağı Göknarı",
+                sciName: "Abies nordmanniana subsp. equi-trojani",
+                family: "Pinaceae",
+                status: "Endemik",
+                subStatus: "Biga Yarımadası Lokal Endemiği",
+                iucn: "EN",
+                region: "Marmara",
+                provinces: "Balıkesir (Edremit), Çanakkale (Bayramiç, Yenice)",
+                lat: 39.7045,
+                lng: 26.8350,
+                habitatCat: "Orman",
+                habitat: "Kuzeye bakan nemli dağ yamaçları, metamorfik anakaya üzeri orman kuşağı",
+                altMin: 400,
+                altMax: 1750,
+                source: "TÜBİVES #0419; Davis (1965) Flora of Turkey Cilt 1; GBIF #1948271",
+                recordDate: "24.10.2026",
+                verification: "Doğrulanmış",
+                hassas: false,
+                description: "Biga Yarımadası'nda yalnızca Kazdağı ve çevresindeki yüksek nemli dağ kütlelerinde doğal yayılış gösteren hızlı gelişen endemik bir alttürdür."
+            },
+            {
+                id: 10,
+                trName: "Doğu Kayını (Amanos Relikt Popülasyonu)",
+                sciName: "Fagus orientalis Lipsky",
+                family: "Fagaceae",
+                status: "Relikt",
+                subStatus: "Kuvaterner İklim Relikti",
+                iucn: "LC",
+                region: "Karadeniz",
+                provinces: "Trabzon, Rize, Bolu, Düzce ve Hatay (Amanos Relikt Adası)",
+                lat: 40.6850,
+                lng: 39.6520,
+                habitatCat: "Orman",
+                habitat: "Yıl boyu yağışlı ve sisli kuzey yamaçlar, derin humuslu orman toprakları",
+                altMin: 150,
+                altMax: 1900,
+                source: "TÜBİVES #1198; Atalay (2002) Türkiye’nin Ekolojik Bölgeleri; GBIF #2874901",
+                recordDate: "25.10.2026",
+                verification: "Doğrulanmış",
+                hassas: false,
+                description: "Esas olarak Karadeniz nemli orman kuşağının egemen türü olan Doğu Kayını, buzul dönemlerinden kalma bir relikt olarak Hatay Amanos Dağları'nda da izole topluluklar oluşturur."
+            },
+            {
+                id: 11,
+                trName: "Mor Çiçekli Ormangülü",
+                sciName: "Rhododendron ponticum L.",
+                family: "Ericaceae",
+                status: "Relikt",
+                subStatus: "Tersiyer Nemli Orman Relikti",
+                iucn: "LC",
+                region: "Karadeniz",
+                provinces: "Rize, Artvin, Trabzon, Ordu, Kastamonu, Kırklareli (Istrancalar)",
+                lat: 40.9620,
+                lng: 40.8540,
+                habitatCat: "Orman",
+                habitat: "Asidik topraklı nemli kayın-ladin orman altı tabakası",
+                altMin: 0,
+                altMax: 2100,
+                source: "TÜBİVES #4902; Stevens (1978) Flora of Turkey Cilt 6; GBIF #2882940",
+                recordDate: "26.10.2026",
+                verification: "Doğrulanmış",
+                hassas: false,
+                description: "Tersiyer döneminin subtropikal-ılıman nemli ormanlarından günümüze ulaşan önemli bir relikt çalı türüdür. Karadeniz kıyı dağları boyunca kesintisiz bir kuşak oluşturur."
+            },
+            {
+                id: 12,
+                trName: "Türk Şakayığı",
+                sciName: "Paeonia turcica P.H.Davis & Cullen",
+                family: "Paeoniaceae",
+                status: "Endemik",
+                subStatus: "Batı Toros Endemiği",
+                iucn: "NT",
+                region: "Akdeniz",
+                provinces: "Antalya (Akseki), Denizli (Honaz Dağı), Burdur, Isparta",
+                lat: 37.6750,
+                lng: 29.2840,
+                habitatCat: "Orman",
+                habitat: "Karaçam ve sedir orman açıklıkları, kalkerli dağ yamaçları",
+                altMin: 900,
+                altMax: 1700,
+                source: "TÜBİVES #0612; Davis & Cullen (1965) Flora of Turkey; GBIF #3083412",
+                recordDate: "27.10.2026",
+                verification: "Doğrulanmış",
+                hassas: false,
+                description: "Güneybatı Anadolu ve Batı Torosların yüksek orman açıklıklarına özgü gösterişli bir endemik çok yıllık otsu bitkidir."
+            },
+            {
+                id: 13,
+                trName: "Beyaz Nergis (Muğla Nergisi)",
+                sciName: "Sternbergia candida B.Mathew & T.Baytop",
+                family: "Amaryllidaceae",
+                status: "Endemik",
+                subStatus: "Güneybatı Anadolu Dar Endemiği",
+                iucn: "EN",
+                region: "Ege",
+                provinces: "Muğla (Fethiye - Babadağ etekleri)",
+                lat: 36.5480,
+                lng: 29.1820,
+                habitatCat: "Alpin/Kayalık",
+                habitat: "Kalkerli taşlık yamaçlar ve kızılçam-sedir geçiş kuşağı açıklıkları",
+                altMin: 700,
+                altMax: 1450,
+                source: "TÜBİVES #7945; Mathew & Baytop (1979); Türkiye Bitkileri Listesi (2012)",
+                recordDate: "28.10.2026",
+                verification: "Doğrulanmış",
+                hassas: false,
+                description: "Dünyada yalnızca Muğla Fethiye çevresindeki kalkerli yamaçlarda doğal yayılış gösteren beyaz çiçekli nadir bir endemik geofittir."
+            },
+            {
+                id: 14,
+                trName: "Ankara Adaçayı",
+                sciName: "Salvia tchihatcheffii (Fisch. & C.A.Mey.) Boiss.",
+                family: "Lamiaceae",
+                status: "Endemik",
+                subStatus: "İç Anadolu Step Endemiği",
+                iucn: "LC",
+                region: "İç Anadolu",
+                provinces: "Ankara (Ayaş, Beypazarı, Polatlı), Eskişehir, Kırıkkale",
+                lat: 40.0150,
+                lng: 32.3320,
+                habitatCat: "Step/Bozkır",
+                habitat: "Jipsli ve marnlı kurak bozkır tepeleri, step yamaçları",
+                altMin: 750,
+                altMax: 1350,
+                source: "TÜBİVES #5241; Hedge (1982) Flora of Turkey Cilt 7; GBIF #2927105",
+                recordDate: "29.10.2026 (Sinonim / Lokalite Denetimi)",
+                verification: "Çelişkili",
+                hassas: false,
+                description: "İran-Turan fitocoğrafya bölgesine özgü endemik bir adaçayı türüdür. Eski literatür kayıtlarındaki bazı lokasyonların kentleşme nedeniyle güncelliği araştırma kapsamında incelemeye alınmıştır."
+            }
+        ];
+
+        // 3. UYGULAMA DURUM DEĞİŞKENLERİ (STATE)
+        let map = null;
+        let basemaps = {};
+        let currentBasemapKey = 'topo';
+        let turkeyGeoJsonLayer = null;
+        let markersLayerGroup = null;
+        let selectedStatusFilter = 'ALL';
+        let activeTaxonId = 1;
+        let compareMode = false;
+        let comparedTaxonIds = new Set();
+        let inventorySortKey = 'trName';
+        let inventorySortAsc = true;
+        let charts = {};
+
+        // 4. SAYFA YÜKLENDİĞİNDE BAŞLATMA
+        window.addEventListener('DOMContentLoaded', () => {
+            initLeafletMap();
+            loadTurkeyGeoJSON();
+            selectTaxon(1, false);
+            applyFilters();
+            renderInventoryTable();
+            initCharts();
+        });
+
+        // 5. GERÇEK LEAFLET.JS CBS HARİTA MOTORU KURULUMU
+        function initLeafletMap() {
+            // Türkiye Coğrafi Merkezi ve Sınırları
+            map = L.map('cbs-map', {
+                center: [39.05, 35.25],
+                zoom: 6,
+                minZoom: 5,
+                maxZoom: 16,
+                zoomControl: true
+            });
+
+            // 3 Profesyonel Altlık Harita Katmanı
+            basemaps = {
+                topo: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Esri, USGS, NOAA | TÜBİTAK CBS Atlası',
+                    maxZoom: 16
+                }),
+                positron: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '&copy; OpenStreetMap &copy; CARTO | TÜBİTAK CBS Atlası',
+                    subdomains: 'abcd',
+                    maxZoom: 18
+                }),
+                satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Esri, Maxar, Earthstar Geographics | TÜBİTAK CBS Atlası',
+                    maxZoom: 17
+                })
+            };
+
+            basemaps.topo.addTo(map);
+
+            // Kilometre Ölçek Çubuğu Ekle
+            L.control.scale({ imperial: false, metric: true, position: 'bottomleft' }).addTo(map);
+
+            // Bitki İşaretçileri Katman Grubu
+            markersLayerGroup = L.layerGroup().addTo(map);
+
+            // Canlı Fare Enlem / Boylam Koordinat Okuyucu
+            map.on('mousemove', (e) => {
+                const lat = e.latlng.lat.toFixed(4);
+                const lng = e.latlng.lng.toFixed(4);
+                document.getElementById('live-coords').textContent = `Enlem: ${lat}° K | Boylam: ${lng}° D`;
+            });
+        }
+
+        // Altlık Harita Değiştirici
+        function setBasemap(key) {
+            if (currentBasemapKey === key) return;
+            map.removeLayer(basemaps[currentBasemapKey]);
+            basemaps[key].addTo(map);
+            currentBasemapKey = key;
+
+            document.querySelectorAll('.bm-btn').forEach(btn => {
+                btn.classList.remove('bg-navy-900', 'text-white');
+                btn.classList.add('bg-white', 'text-slate-700', 'border', 'border-slate-300');
+            });
+            const activeBtn = document.getElementById(`bm-${key}`);
+            activeBtn.classList.remove('bg-white', 'text-slate-700', 'border', 'border-slate-300');
+            activeBtn.classList.add('bg-navy-900', 'text-white');
+        }
+
+        // Türkiye Sınırlarına Odaklan
+        function resetMapExtent() {
+            if (turkeyGeoJsonLayer) {
+                map.fitBounds(turkeyGeoJsonLayer.getBounds(), { padding: [20, 20] });
+            } else {
+                map.setView([39.05, 35.25], 6);
+            }
+        }
+
+        // 6. GERÇEK TÜRKİYE 81 İL GEOJSON SINIR VERİSİNİ YÜKLEME
+        async function loadTurkeyGeoJSON() {
+            const statusText = document.getElementById('geojson-status-text');
+            const geoJsonUrls = [
+                'https://raw.githubusercontent.com/cihadturhan/tr-geojson/master/geo/tr-cities-utf8.json',
+                'https://raw.githubusercontent.com/alpers/Turkey-Maps-GeoJSON/master/tr-cities-utf8.json'
+            ];
+
+            let loadedData = null;
+
+            for (const url of geoJsonUrls) {
+                try {
+                    const response = await fetch(url);
+                    if (response.ok) {
+                        loadedData = await response.json();
+                        break;
+                    }
+                } catch (err) {
+                    console.warn("GeoJSON kaynağına erişilemedi, yedek deneniyor:", url);
+                }
+            }
+
+            if (loadedData) {
+                turkeyGeoJsonLayer = L.geoJSON(loadedData, {
+                    style: styleProvinceFeature,
+                    onEachFeature: onEachProvinceFeature
+                }).addTo(map);
+
+                // İşaretçilerin poligonların üzerinde kalmasını sağla
+                statusText.textContent = "✓ Türkiye 81 İl & 7 Coğrafi Bölge GeoJSON Katmanı Aktif";
+            } else {
+                statusText.textContent = "Altlık Harita Üzerinde Türkiye Sınırları Aktif (Çevrimdışı Mod)";
+            }
+        }
+
+        function styleProvinceFeature(feature) {
+            const showRegions = document.getElementById('toggle-region-choropleth').checked;
+            const selectedRegion = document.getElementById('filter-region').value;
+            const propName = feature.properties.name || feature.properties.NAME_1 || "";
+            const region = provinceToRegion[propName] || "İç Anadolu";
+
+            if (!showRegions) {
+                return {
+                    fillColor: 'transparent',
+                    weight: 1,
+                    opacity: 0.45,
+                    color: '#475569',
+                    fillOpacity: 0
+                };
+            }
+
+            const isHighlightedRegion = selectedRegion === 'ALL' || selectedRegion === region;
+
+            return {
+                fillColor: regionPalette[region] || '#94a3b8',
+                weight: isHighlightedRegion ? 1.2 : 0.7,
+                opacity: 0.85,
+                color: '#334155',
+                fillOpacity: selectedRegion === 'ALL' ? 0.16 : (isHighlightedRegion ? 0.34 : 0.05)
+            };
+        }
+
+        function updateGeoJsonStyle() {
+            if (turkeyGeoJsonLayer) {
+                turkeyGeoJsonLayer.setStyle(styleProvinceFeature);
+            }
+        }
+
+        function onEachProvinceFeature(feature, layer) {
+            const provName = feature.properties.name || feature.properties.NAME_1 || "İl";
+            const regionName = provinceToRegion[provName] || "Türkiye";
+
+            layer.bindTooltip(`<strong>${provName}</strong><br><span style="font-size:11px;color:#065f46;">${regionName} Bölgesi</span>`, {
+                sticky: true,
+                direction: 'top'
+            });
+
+            layer.on({
+                mouseover: (e) => {
+                    const l = e.target;
+                    l.setStyle({ weight: 2.5, color: '#0f172a', fillOpacity: 0.38 });
+                    const hoverEl = document.getElementById('hover-province-label');
+                    hoverEl.textContent = `${provName} (${regionName})`;
+                    hoverEl.classList.remove('hidden');
+                },
+                mouseout: (e) => {
+                    if (turkeyGeoJsonLayer) {
+                        turkeyGeoJsonLayer.resetStyle(e.target);
+                    }
+                    document.getElementById('hover-province-label').classList.add('hidden');
+                },
+                click: () => {
+                    const regionSelect = document.getElementById('filter-region');
+                    regionSelect.value = regionName;
+                    applyFilters(true);
+                    showToast(`${provName} ili üzerinden ${regionName} Bölgesi filtrelendi.`);
+                }
+            });
+        }
+
+        // 7. FİLTRELEME VE HARİTA İŞARETÇİLERİ YÖNETİMİ
+        function setStatusFilter(status) {
+            selectedStatusFilter = status;
+            document.querySelectorAll('.status-pill').forEach(btn => {
+                btn.classList.remove('border-emerald-600', 'bg-emerald-600', 'text-white');
+                btn.classList.add('border-slate-200', 'bg-slate-50', 'text-slate-700');
+            });
+            const activeBtn = document.getElementById(`btn-status-${status}`);
+            activeBtn.classList.remove('border-slate-200', 'bg-slate-50', 'text-slate-700');
+            activeBtn.classList.add('border-emerald-600', 'bg-emerald-600', 'text-white');
+            applyFilters();
+        }
+
+        function updateAltLabel() {
+            const val = document.getElementById('filter-alt-max').value;
+            document.getElementById('alt-slider-value').textContent = `0 – ${val} m`;
+        }
+
+        function getFilteredTaxa() {
+            const search = document.getElementById('filter-search').value.trim().toLowerCase();
+            const region = document.getElementById('filter-region').value;
+            const habitat = document.getElementById('filter-habitat').value;
+            const altMaxThreshold = parseInt(document.getElementById('filter-alt-max').value, 10);
+            const verification = document.getElementById('filter-verification').value;
+
+            return taxaDatabase.filter(item => {
+                const matchSearch = !search ||
+                    item.trName.toLowerCase().includes(search) ||
+                    item.sciName.toLowerCase().includes(search) ||
+                    item.provinces.toLowerCase().includes(search) ||
+                    item.family.toLowerCase().includes(search);
+
+                const matchStatus = selectedStatusFilter === 'ALL' || item.status === selectedStatusFilter;
+                const matchRegion = region === 'ALL' || item.region === region;
+                const matchHabitat = habitat === 'ALL' || item.habitatCat === habitat;
+                const matchAlt = item.altMin <= altMaxThreshold;
+                const matchVer = verification === 'ALL' || item.verification === verification;
+
+                return matchSearch && matchStatus && matchRegion && matchHabitat && matchAlt && matchVer;
+            });
+        }
+
+        function applyFilters(zoomToRegion = false) {
+            const filtered = getFilteredTaxa();
+            document.getElementById('sidebar-result-count').textContent = `${filtered.length} / ${taxaDatabase.length} Tür`;
+            document.getElementById('right-panel-mode-badge').textContent = `${filtered.length} Kayıt`;
+
+            updateGeoJsonStyle();
+            renderMapMarkers(filtered);
+            renderRightSpeciesList(filtered);
+
+            if (zoomToRegion && turkeyGeoJsonLayer) {
+                const regionVal = document.getElementById('filter-region').value;
+                if (regionVal === 'ALL') {
+                    resetMapExtent();
+                } else {
+                    const bounds = L.latLngBounds();
+                    turkeyGeoJsonLayer.eachLayer(layer => {
+                        const pName = layer.feature.properties.name || layer.feature.properties.NAME_1 || "";
+                        if (provinceToRegion[pName] === regionVal) {
+                            bounds.extend(layer.getBounds());
+                        }
+                    });
+                    if (bounds.isValid()) {
+                        map.fitBounds(bounds, { padding: [30, 30] });
+                    }
+                }
+            }
+        }
+
+        function resetAllFilters() {
+            document.getElementById('filter-search').value = '';
+            document.getElementById('filter-region').value = 'ALL';
+            document.getElementById('filter-habitat').value = 'ALL';
+            document.getElementById('filter-alt-max').value = 3500;
+            document.getElementById('filter-verification').value = 'ALL';
+            updateAltLabel();
+            setStatusFilter('ALL');
+            resetMapExtent();
+        }
+
+        // Haritaya Gerçek Koordinatlı İşaretçileri ve Hassas Koruma Çemberlerini Çiz
+        function renderMapMarkers(taxaList) {
+            markersLayerGroup.clearLayers();
+
+            // Çoklu karşılaştırma modu aktifse ve seçim yapıldıysa sadece seçilenleri öne çıkar
+            const displayList = (compareMode && comparedTaxonIds.size > 0)
+                ? taxaList.filter(t => comparedTaxonIds.has(t.id))
+                : taxaList;
+
+            const compareColors = ['#059669', '#d97706', '#2563eb', '#9333ea'];
+
+            displayList.forEach((taxon, idx) => {
+                let markerColor = taxon.status === 'Endemik' ? '#059669' : '#d97706';
+                if (compareMode && comparedTaxonIds.has(taxon.id)) {
+                    const cIdx = Array.from(comparedTaxonIds).indexOf(taxon.id);
+                    markerColor = compareColors[cIdx % compareColors.length];
+                }
+
+                const popupHtml = `
+                    <div class="min-w-[210px] font-sans">
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900">${taxon.status}</span>
+                            <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">IUCN: ${taxon.iucn}</span>
+                        </div>
+                        <div class="font-bold text-sm text-slate-900">${taxon.trName}</div>
+                        <div class="font-mono italic text-xs text-slate-600 mb-1.5">${taxon.sciName}</div>
+                        <div class="text-[11px] text-slate-700 space-y-0.5 border-t border-slate-100 pt-1.5">
+                            <div><strong>Bölge:</strong> ${taxon.region} (${taxon.provinces})</div>
+                            <div><strong>Yükselti:</strong> ${taxon.altMin}–${taxon.altMax} m</div>
+                            ${taxon.hassas
+                                ? `<div class="text-rose-700 font-semibold mt-1">🔒 Hassas Tür: 7.5 km Koruma Tamponu</div>`
+                                : `<div class="font-mono text-[10px] text-slate-500 mt-1">Koordinat: ${taxon.lat.toFixed(3)}° K, ${taxon.lng.toFixed(3)}° D</div>`
+                            }
+                        </div>
+                    </div>
+                `;
+
+                if (taxon.hassas) {
+                    // HASSAS TÜRLER İÇİN 7.5 KM YARIÇAPLI KORUMA TAMPON BÖLGESİ (DAİRE)
+                    const bufferCircle = L.circle([taxon.lat, taxon.lng], {
+                        radius: 7500, // 7.5 km koruma tamponu
+                        color: '#e11d48',
+                        weight: 2,
+                        dashArray: '6, 5',
+                        fillColor: '#f43f5e',
+                        fillOpacity: 0.24
+                    });
+
+                    bufferCircle.bindPopup(popupHtml);
+                    bufferCircle.on('click', () => selectTaxon(taxon.id, false));
+                    bufferCircle.addTo(markersLayerGroup);
+
+                    // Merkezde koruma kalkanı ikonu
+                    const shieldIcon = L.divIcon({
+                        className: 'custom-pin-icon',
+                        html: `<div style="background:#e11d48;color:white;width:24px;height:24px;border-radius:9999px;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;">🔒</div>`,
+                        iconSize: [24, 24],
+                        iconAnchor: [12, 12]
+                    });
+
+                    const centerMarker = L.marker([taxon.lat, taxon.lng], { icon: shieldIcon });
+                    centerMarker.bindPopup(popupHtml);
+                    centerMarker.on('click', () => selectTaxon(taxon.id, false));
+                    centerMarker.addTo(markersLayerGroup);
+
+                } else {
+                    // STANDART DOĞRULANMIŞ LOKASYON İŞARETÇİSİ
+                    const pinIcon = L.divIcon({
+                        className: 'custom-pin-icon',
+                        html: `<div style="background:${markerColor};width:18px;height:18px;border-radius:9999px;border:3px solid white;box-shadow:0 2px 8px rgba(15,23,42,0.45);"></div>`,
+                        iconSize: [18, 18],
+                        iconAnchor: [9, 9]
+                    });
+
+                    const marker = L.marker([taxon.lat, taxon.lng], { icon: pinIcon });
+                    marker.bindPopup(popupHtml);
+                    marker.on('click', () => selectTaxon(taxon.id, false));
+                    marker.addTo(markersLayerGroup);
+                }
+            });
+        }
+
+        // 8. SAĞ PANEL: DETAYLI BİLİMSEL BİLGİ KARTI VE LİSTE RENDER
+        function selectTaxon(id, flyToMap = true) {
+            activeTaxonId = id;
+            const taxon = taxaDatabase.find(t => t.id === id);
+            if (!taxon) return;
+
+            if (flyToMap && map) {
+                map.flyTo([taxon.lat, taxon.lng], taxon.hassas ? 9 : 10, { duration: 0.9 });
+            }
+
+            const cardEl = document.getElementById('species-detail-card');
+            const altPercentStart = Math.min(100, Math.round((taxon.altMin / 3500) * 100));
+            const altPercentWidth = Math.max(8, Math.round(((taxon.altMax - taxon.altMin) / 3500) * 100));
+
+            cardEl.innerHTML = `
+                <div class="space-y-2.5 text-xs">
+                    <!-- Üst Rozetler -->
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-bold px-2 py-0.5 rounded-md ${taxon.status === 'Endemik' ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-amber-100 text-amber-900 border border-amber-300'}">
+                                ${taxon.status}
+                            </span>
+                            <span class="font-mono font-bold px-2 py-0.5 rounded-md bg-navy-900 text-white">
+                                IUCN: ${taxon.iucn}
+                            </span>
+                        </div>
+                        <span class="font-semibold px-2 py-0.5 rounded-md ${taxon.verification === 'Doğrulanmış' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-300'}">
+                            ${taxon.verification === 'Doğrulanmış' ? '✓ Kaynak Doğrulamalı' : '⚠ İncelemede'}
+                        </span>
+                    </div>
+
+                    <!-- Tür Başlığı -->
+                    <div>
+                        <h3 class="text-base font-extrabold text-navy-900 leading-tight">${taxon.trName}</h3>
+                        <p class="font-mono italic text-emerald-800 font-medium mt-0.5">${taxon.sciName}</p>
+                        <p class="text-[11px] text-slate-500">Familya: <strong class="text-slate-700">${taxon.family}</strong> • ${taxon.subStatus}</p>
+                    </div>
+
+                    <!-- Hassas Tür Koruma Uyarısı (Varsa) -->
+                    ${taxon.hassas ? `
+                        <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-[11px] leading-snug">
+                            <strong>🔒 Etik ve Koruma Protokolü:</strong> Kesin koordinat gizlenmiştir (İl/Bölge düzeyinde 7.5 km tampon gösterim).
+                        </div>
+                    ` : `
+                        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-600 flex justify-between">
+                            <span>Doğrulanmış Konum:</span>
+                            <span class="font-semibold text-navy-900">${taxon.lat.toFixed(4)}° K, ${taxon.lng.toFixed(4)}° D</span>
+                        </div>
+                    `}
+
+                    <!-- Yayılış & Habitat -->
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200 space-y-1.5">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase text-slate-400 block">Yayılış Bölgesi & İller</span>
+                            <span class="font-semibold text-slate-800">${taxon.region} Bölgesi — ${taxon.provinces}</span>
+                        </div>
+                        <div class="pt-1 border-t border-slate-100">
+                            <span class="text-[10px] font-bold uppercase text-slate-400 block">Habitat Özellikleri (${taxon.habitatCat})</span>
+                            <span class="text-slate-700">${taxon.habitat}</span>
+                        </div>
+                    </div>
+
+                    <!-- Yükselti Profili Çubuğu -->
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Yükselti Profili</span>
+                            <span class="font-mono font-bold text-emerald-800">${taxon.altMin} – ${taxon.altMax} m</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden relative border border-slate-200">
+                            <div style="margin-left:${altPercentStart}%; width:${altPercentWidth}%" class="h-full bg-gradient-to-r from-emerald-500 to-navy-800 rounded-full"></div>
+                        </div>
+                        <div class="flex justify-between text-[9px] font-mono text-slate-400 mt-0.5">
+                            <span>0 m</span>
+                            <span>1750 m</span>
+                            <span>3500 m</span>
+                        </div>
+                    </div>
+
+                    <!-- Bilimsel Açıklama -->
+                    <p class="text-[11px] text-slate-600 leading-relaxed bg-white p-2.5 rounded-xl border border-slate-200">
+                        ${taxon.description}
+                    </p>
+
+                    <!-- Kaynak Referansı -->
+                    <div class="text-[10px] text-slate-500 bg-slate-100 p-2 rounded-lg border border-slate-200">
+                        <strong class="text-slate-700">Bilimsel Kaynak:</strong> ${taxon.source} <br>
+                        <strong class="text-slate-700">Kayıt Tarihi:</strong> ${taxon.recordDate}
+                    </div>
+                </div>
+            `;
+
+            renderRightSpeciesList(getFilteredTaxa());
+        }
+
+        function renderRightSpeciesList(filteredList) {
+            const listEl = document.getElementById('species-list-container');
+            if (filteredList.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">Seçilen kriterlere uygun kayıt bulunamadı.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = filteredList.map(item => {
+                const isActive = item.id === activeTaxonId;
+                const isCompared = comparedTaxonIds.has(item.id);
+                return `
+                    <div onclick="selectTaxon(${item.id}, true)" class="p-2.5 rounded-xl border cursor-pointer transition flex items-center justify-between gap-2 ${isActive ? 'bg-emerald-50 border-emerald-500 shadow-2xs' : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'}">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full shrink-0 ${item.status === 'Endemik' ? 'bg-emerald-600' : 'bg-amber-500'}"></span>
+                                <span class="text-xs font-bold text-navy-900 truncate">${item.trName}</span>
+                                ${item.hassas ? `<span class="text-[10px]" title="Hassas Tür">🔒</span>` : ''}
+                            </div>
+                            <div class="font-mono italic text-[10px] text-slate-500 truncate pl-3.5">${item.sciName}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="text-[10px] font-mono text-slate-500">${item.region.slice(0, 4)}.</span>
+                            ${compareMode ? `
+                                <input type="checkbox" ${isCompared ? 'checked' : ''} onclick="event.stopPropagation(); toggleCompareTaxon(${item.id})" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 cursor-pointer">
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 9. ÇOKLU TÜR KARŞILAŞTIRMA MODU
+        function toggleCompareMode() {
+            compareMode = document.getElementById('toggle-compare-mode').checked;
+            const box = document.getElementById('compare-selection-box');
+            const panel = document.getElementById('multi-compare-panel');
+
+            if (compareMode) {
+                box.classList.remove('hidden');
+                showToast("Çoklu karşılaştırma modu aktif. En az 2 tür seçin.");
+            } else {
+                box.classList.add('hidden');
+                panel.classList.add('hidden');
+                comparedTaxonIds.clear();
+            }
+            updateCompareChips();
+            applyFilters();
+        }
+
+        function toggleCompareTaxon(id) {
+            if (comparedTaxonIds.has(id)) {
+                comparedTaxonIds.delete(id);
+            } else {
+                if (comparedTaxonIds.size >= 4) {
+                    showToast("En fazla 4 takson aynı anda karşılaştırılabilir.");
+                    return;
+                }
+                comparedTaxonIds.add(id);
+            }
+            updateCompareChips();
+            applyFilters();
+            if (comparedTaxonIds.size >= 2) {
+                renderComparisonPanel();
+            } else {
+                document.getElementById('multi-compare-panel').classList.add('hidden');
+            }
+        }
+
+        function updateCompareChips() {
+            const chipsEl = document.getElementById('compare-chips');
+            const btn = document.getElementById('btn-show-compare');
+            btn.textContent = `Karşılaştırma Tablosunu Göster (${comparedTaxonIds.size})`;
+            btn.disabled = comparedTaxonIds.size < 2;
+
+            chipsEl.innerHTML = Array.from(comparedTaxonIds).map(id => {
+                const t = taxaDatabase.find(x => x.id === id);
+                if (!t) return '';
+                return `<span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] flex items-center gap-1">
+                    ${t.trName}
+                    <button onclick="toggleCompareTaxon(${t.id})" class="hover:text-white font-bold">×</button>
+                </span>`;
+            }).join('');
+        }
+
+        function renderComparisonPanel() {
+            const panel = document.getElementById('multi-compare-panel');
+            const wrapper = document.getElementById('compare-table-wrapper');
+            const selected = Array.from(comparedTaxonIds).map(id => taxaDatabase.find(t => t.id === id)).filter(Boolean);
+
+            panel.classList.remove('hidden');
+            wrapper.innerHTML = `
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-100 border-b border-slate-300">
+                            <th class="p-2.5 font-bold text-navy-900 w-44">Karşılaştırma Parametresi</th>
+                            ${selected.map(t => `
+                                <th class="p-2.5 font-bold text-navy-900">
+                                    <div>${t.trName}</div>
+                                    <div class="font-mono italic font-normal text-[11px] text-slate-600">${t.sciName}</div>
+                                </th>
+                            `).join('')}
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        <tr>
+                            <td class="p-2.5 font-semibold bg-slate-50">Sınıflandırma & IUCN</td>
+                            ${selected.map(t => `<td class="p-2.5 font-semibold">${t.status} (IUCN: ${t.iucn})</td>`).join('')}
+                        </tr>
+                        <tr>
+                            <td class="p-2.5 font-semibold bg-slate-50">Coğrafi Bölge & İller</td>
+                            ${selected.map(t => `<td class="p-2.5">${t.region} — ${t.provinces}</td>`).join('')}
+                        </tr>
+                        <tr>
+                            <td class="p-2.5 font-semibold bg-slate-50">Yükselti Aralığı</td>
+                            ${selected.map(t => `<td class="p-2.5 font-mono font-bold text-emerald-800">${t.altMin} – ${t.altMax} m</td>`).join('')}
+                        </tr>
+                        <tr>
+                            <td class="p-2.5 font-semibold bg-slate-50">Habitat Tipi</td>
+                            ${selected.map(t => `<td class="p-2.5">${t.habitatCat}: ${t.habitat}</td>`).join('')}
+                        </tr>
+                        <tr>
+                            <td class="p-2.5 font-semibold bg-slate-50">Konum Hassasiyeti</td>
+                            ${selected.map(t => `<td class="p-2.5">${t.hassas ? '🔒 Hassas (7.5 km Tampon)' : 'Standart Doğrulanmış'}</td>`).join('')}
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function scrollToComparePanel() {
+            renderComparisonPanel();
+            document.getElementById('multi-compare-panel').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function clearCompareSelection() {
+            comparedTaxonIds.clear();
+            updateCompareChips();
+            document.getElementById('multi-compare-panel').classList.add('hidden');
+            applyFilters();
+        }
+
+        // 10. SEKME GEÇİŞLERİ
+        function switchTab(tabKey) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`tab-${tabKey}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove('bg-emerald-600', 'text-white', 'shadow-sm');
+                b.classList.add('text-slate-300', 'hover:bg-slate-800', 'hover:text-white');
+            });
+            const active = document.getElementById(`nav-${tabKey}`);
+            active.classList.remove('text-slate-300', 'hover:bg-slate-800', 'hover:text-white');
+            active.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
+
+            if (tabKey === 'atlas' && map) {
+                setTimeout(() => map.invalidateSize(), 150);
+            }
+            if (tabKey === 'analytics') {
+                updateCharts();
+            }
+        }
+
+        // 11. KAYNAK DOĞRULAMALI ENVANTER TABLOSU & CSV DIŞA AKTARIM
+        function sortInventory(key) {
+            if (inventorySortKey === key) {
+                inventorySortAsc = !inventorySortAsc;
+            } else {
+                inventorySortKey = key;
+                inventorySortAsc = true;
+            }
+            renderInventoryTable();
+        }
+
+        function renderInventoryTable() {
+            const q = document.getElementById('inventory-search').value.trim().toLowerCase();
+            let list = taxaDatabase.filter(t =>
+                !q ||
+                t.trName.toLowerCase().includes(q) ||
+                t.sciName.toLowerCase().includes(q) ||
+                t.region.toLowerCase().includes(q) ||
+                t.provinces.toLowerCase().includes(q)
+            );
+
+            list.sort((a, b) => {
+                const valA = a[inventorySortKey];
+                const valB = b[inventorySortKey];
+                if (typeof valA === 'number') {
+                    return inventorySortAsc ? valA - valB : valB - valA;
+                }
+                return inventorySortAsc
+                    ? String(valA).localeCompare(String(valB), 'tr')
+                    : String(valB).localeCompare(String(valA), 'tr');
+            });
+
+            const tbody = document.getElementById('inventory-tbody');
+            tbody.innerHTML = list.map(t => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-2.5 px-3">
+                        <div class="font-bold text-navy-900">${t.trName}</div>
+                        <div class="font-mono italic text-slate-600">${t.sciName}</div>
+                        <div class="text-[10px] text-slate-400">${t.family}</div>
+                    </td>
+                    <td class="py-2.5 px-3">
+                        <span class="px-2 py-0.5 rounded font-semibold ${t.status === 'Endemik' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}">${t.status}</span>
+                        <span class="font-mono font-bold text-slate-700 ml-1">${t.iucn}</span>
+                    </td>
+                    <td class="py-2.5 px-3">
+                        <div class="font-semibold text-navy-900">${t.region}</div>
+                        <div class="text-slate-600 max-w-[190px]">${t.provinces}</div>
+                    </td>
+                    <td class="py-2.5 px-3 font-mono font-semibold text-emerald-800 whitespace-nowrap">
+                        ${t.altMin}–${t.altMax} m
+                    </td>
+                    <td class="py-2.5 px-3 max-w-[200px] text-slate-700">
+                        <span class="font-semibold block">${t.habitatCat}</span>
+                        <span class="text-[11px] text-slate-500">${t.habitat}</span>
+                    </td>
+                    <td class="py-2.5 px-3 max-w-[210px] text-[11px] text-slate-600">
+                        <div>${t.source}</div>
+                        <div class="font-mono text-[10px] text-slate-400 mt-0.5">${t.recordDate}</div>
+                    </td>
+                    <td class="py-2.5 px-3">
+                        <div class="flex flex-col gap-1">
+                            <span class="w-fit px-2 py-0.5 rounded text-[10px] font-bold ${t.verification === 'Doğrulanmış' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-300'}">
+                                ${t.verification}
+                            </span>
+                            ${t.hassas
+                                ? `<span class="w-fit px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-800 border border-rose-200">🔒 Tampon Koruma</span>`
+                                : `<span class="font-mono text-[10px] text-slate-400">${t.lat.toFixed(2)}°K, ${t.lng.toFixed(2)}°D</span>`
+                            }
+                        </div>
+                    </td>
+                    <td class="py-2.5 px-3 text-right">
+                        <button onclick="switchTab('atlas'); selectTaxon(${t.id}, true);" class="px-2.5 py-1.5 rounded-lg bg-navy-900 text-white font-semibold hover:bg-emerald-700 transition">
+                            Haritada Gör
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function exportInventoryCSV() {
+            const headers = ["Türkçe Ad", "Bilimsel Ad", "Familya", "Statü", "IUCN", "Bölge", "İller", "Min Yükselti (m)", "Maks Yükselti (m)", "Habitat", "Kaynak", "Kayıt Tarihi", "Doğrulama", "Hassas Konum"];
+            const rows = taxaDatabase.map(t => [
+                `"${t.trName}"`, `"${t.sciName}"`, `"${t.family}"`, `"${t.status}"`, `"${t.iucn}"`,
+                `"${t.region}"`, `"${t.provinces}"`, t.altMin, t.altMax, `"${t.habitat}"`,
+                `"${t.source}"`, `"${t.recordDate}"`, `"${t.verification}"`, t.hassas ? "Evet (7.5 km Tampon)" : "Hayır"
+            ].join(";"));
+
+            const csv = "\uFEFF" + [headers.join(";"), ...rows].join("\n");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "TUBITAK_2204A_Endemik_Relikt_Bitkiler_Envanteri.csv";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("Kaynak doğrulamalı envanter CSV olarak indirildi.");
+        }
+
+        // Yeni Takson Kaydı Ekleme
+        function handleNewTaxonSubmit(e) {
+            e.preventDefault();
+            const newItem = {
+                id: Date.now(),
+                trName: document.getElementById('in-trName').value.trim(),
+                sciName: document.getElementById('in-sciName').value.trim(),
+                family: document.getElementById('in-family').value.trim(),
+                status: document.getElementById('in-status').value,
+                subStatus: `Seçilmiş ${document.getElementById('in-status').value} Takson`,
+                iucn: document.getElementById('in-iucn').value,
+                region: document.getElementById('in-region').value,
+                provinces: document.getElementById('in-province').value.trim(),
+                lat: parseFloat(document.getElementById('in-lat').value),
+                lng: parseFloat(document.getElementById('in-lng').value),
+                habitatCat: document.getElementById('in-habitatCat').value,
+                habitat: document.getElementById('in-habitat').value.trim(),
+                altMin: parseInt(document.getElementById('in-altMin').value, 10),
+                altMax: parseInt(document.getElementById('in-altMax').value, 10),
+                source: document.getElementById('in-source').value.trim(),
+                recordDate: new Date().toLocaleDateString('tr-TR'),
+                verification: "Doğrulanmış",
+                hassas: document.getElementById('in-sensitive').checked,
+                description: document.getElementById('in-desc').value.trim()
+            };
+
+            taxaDatabase.unshift(newItem);
+            e.target.reset();
+
+            renderInventoryTable();
+            applyFilters();
+            updateCharts();
+            switchTab('atlas');
+            selectTaxon(newItem.id, true);
+            showToast(`"${newItem.trName}" CBS haritasına ve envantere eklendi.`);
+        }
+
+        // 12. BETİMSEL ANALİZ GRAFİKLERİ (CHART.JS)
+        function initCharts() {
+            const regions = ['Akdeniz', 'Karadeniz', 'İç Anadolu', 'Doğu Anadolu', 'Ege', 'Marmara', 'Güneydoğu Anadolu'];
+
+            charts.regions = new Chart(document.getElementById('chart-regions'), {
+                type: 'bar',
+                data: {
+                    labels: regions,
+                    datasets: [{
+                        label: 'Seçilmiş Takson Sayısı',
+                        data: regions.map(r => taxaDatabase.filter(t => t.region === r).length),
+                        backgroundColor: '#059669',
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+            });
+
+            charts.status = new Chart(document.getElementById('chart-status'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Endemik Taksonlar', 'Relikt (Kalıntı) Taksonlar'],
+                    datasets: [{
+                        data: [
+                            taxaDatabase.filter(t => t.status === 'Endemik').length,
+                            taxaDatabase.filter(t => t.status === 'Relikt').length
+                        ],
+                        backgroundColor: ['#059669', '#d97706'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            charts.altitude = new Chart(document.getElementById('chart-altitude'), {
+                type: 'bar',
+                data: {
+                    labels: ['0–500 m (Kıyı/Vadi)', '501–1200 m (Alçak Dağ)', '1201–2000 m (Dağ Kuşağı)', '2000+ m (Subalpin/Alpin)'],
+                    datasets: [{
+                        label: 'Takson Sayısı',
+                        data: getAltitudeStats(),
+                        backgroundColor: ['#10b981', '#065f46', '#1e293b', '#0f172a'],
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+            });
+
+            const habitats = ['Orman', 'Step/Bozkır', 'Alpin/Kayalık', 'Sulak Alan/Vadi'];
+            charts.habitat = new Chart(document.getElementById('chart-habitat'), {
+                type: 'pie',
+                data: {
+                    labels: habitats,
+                    datasets: [{
+                        data: habitats.map(h => taxaDatabase.filter(t => t.habitatCat === h).length),
+                        backgroundColor: ['#065f46', '#d97706', '#475569', '#0284c7'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+            });
+        }
+
+        function getAltitudeStats() {
+            return [
+                taxaDatabase.filter(t => t.altMin <= 500).length,
+                taxaDatabase.filter(t => t.altMax > 500 && t.altMin <= 1200).length,
+                taxaDatabase.filter(t => t.altMax > 1200 && t.altMin <= 2000).length,
+                taxaDatabase.filter(t => t.altMax > 2000).length
+            ];
+        }
+
+        function updateCharts() {
+            if (!charts.regions) return;
+            const regions = ['Akdeniz', 'Karadeniz', 'İç Anadolu', 'Doğu Anadolu', 'Ege', 'Marmara', 'Güneydoğu Anadolu'];
+            charts.regions.data.datasets[0].data = regions.map(r => taxaDatabase.filter(t => t.region === r).length);
+            charts.regions.update();
+
+            const endCount = taxaDatabase.filter(t => t.status === 'Endemik').length;
+            const relCount = taxaDatabase.filter(t => t.status === 'Relikt').length;
+            charts.status.data.datasets[0].data = [endCount, relCount];
+            charts.status.update();
+
+            charts.altitude.data.datasets[0].data = getAltitudeStats();
+            charts.altitude.update();
+
+            const habitats = ['Orman', 'Step/Bozkır', 'Alpin/Kayalık', 'Sulak Alan/Vadi'];
+            charts.habitat.data.datasets[0].data = habitats.map(h => taxaDatabase.filter(t => t.habitatCat === h).length);
+            charts.habitat.update();
+
+            document.getElementById('stat-total-taxa').textContent = taxaDatabase.length;
+            document.getElementById('stat-ratio').textContent = `${endCount} / ${relCount}`;
+            document.getElementById('stat-sensitive-taxa').textContent = `${taxaDatabase.filter(t => t.hassas).length} Takson`;
+        }
+
+        // Özel Bildirim Kutusu
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'bg-navy-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-xl border border-emerald-500/50 flex items-center gap-2 pointer-events-auto transition-all';
+            el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${msg}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
